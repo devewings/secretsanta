@@ -160,14 +160,7 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
         </div>
       )}
 
-      <main className="flex-1 flex flex-col items-center justify-center px-4 py-10 sm:py-14">
-        {/* Event Header */}
-        <div className="text-center max-w-xl mx-auto mb-8">
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#0F2438] text-balance">
-            {payload.exchange.eventTitle || 'Secret Santa Exchange'}
-          </h1>
-        </div>
-
+      <main className="flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-12">
         {/* Interactive 3D Envelope or Revealed Match Card */}
         <AnimatePresence mode="wait">
           {checkingStatus ? (
@@ -176,10 +169,18 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, transition: { duration: 0.15 } }}
-              className="w-full max-w-[440px] mx-auto h-[290px] rounded-2xl bg-white/85 border border-[#CDE3F5] shadow-sm flex flex-col items-center justify-center gap-3 text-[#546E85]"
+              className="w-full max-w-lg mx-auto bg-white border border-[#CDE3F5] rounded-3xl shadow-lg overflow-hidden"
             >
-              <Gift className="w-7 h-7 text-[#F0544F] animate-pulse" />
-              <p className="text-sm font-medium">Loading your envelope...</p>
+              <div className="h-2 bg-[#F0544F]" />
+              <div className="p-6 sm:p-8 flex flex-col items-center text-center">
+                <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F2438] text-balance">
+                  {payload.exchange.eventTitle || 'Ewings Secret Santa'}
+                </h1>
+                <div className="h-[260px] flex flex-col items-center justify-center gap-3 text-[#546E85]">
+                  <Gift className="w-7 h-7 text-[#F0544F] animate-pulse" />
+                  <p className="text-sm font-medium">Loading your envelope...</p>
+                </div>
+              </div>
             </motion.div>
           ) : phase !== 'revealed' ? (
             <motion.div
@@ -187,8 +188,13 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16, transition: { duration: 0.25 } }}
-              className="w-full max-w-[440px] mx-auto flex flex-col items-center"
+              className="w-full max-w-lg mx-auto bg-white border border-[#CDE3F5] rounded-3xl shadow-lg"
             >
+              <div className="h-2 bg-[#F0544F] rounded-t-3xl" />
+              <div className="p-6 sm:p-8 flex flex-col items-center">
+                <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F2438] text-center text-balance mb-4">
+                  {payload.exchange.eventTitle || 'Ewings Secret Santa'}
+                </h1>
               {/* 3D Envelope Container */}
               <div className="envelope-scene w-full pt-8 pb-6">
                 <div className="relative mx-auto w-full h-[270px] sm:h-[290px] preserve-3d">
@@ -335,9 +341,10 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
                 <span>{phase === 'opening' ? 'Opening Envelope...' : 'Find Out Who You Got'}</span>
               </button>
 
-              <p className="text-xs text-[#546E85] mt-3">
+              <p className="text-xs text-[#546E85] mt-3 text-center">
                 Click the gift seal or button above to reveal your match.
               </p>
+              </div>
             </motion.div>
           ) : (
             <motion.div
@@ -351,6 +358,10 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
               <div className="h-2 bg-[#F0544F]" />
 
               <div className="p-6 sm:p-8">
+                <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F2438] text-center text-balance pb-5 mb-6 border-b border-[#E6F1FA]">
+                  {payload.exchange.eventTitle || 'Ewings Secret Santa'}
+                </h1>
+
                 {/* Match Highlight */}
                 <div className="flex flex-col items-center text-center pb-6 border-b border-[#E6F1FA]">
                   <div className="ring-4 ring-[#EAF5FD] rounded-full p-1 bg-white">

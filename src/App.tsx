@@ -10,6 +10,7 @@ import { SnowfallCanvas } from './components/SnowfallCanvas';
 import { OrganizerStudio } from './components/OrganizerStudio';
 import { RevealEnvelopeView } from './components/RevealEnvelopeView';
 import { ParticipantPortalView } from './components/ParticipantPortalView';
+import { FloatingBellsAudio } from './components/FloatingBellsAudio';
 
 const STORAGE_KEY = 'wintergift_studio_state_v1';
 const SESSION_UNLOCK_KEY = 'ewings_organizer_unlocked';
@@ -328,6 +329,7 @@ export default function App() {
   return (
     <div className="relative min-h-screen overflow-x-hidden">
       <SnowfallCanvas />
+      <FloatingBellsAudio />
       {activeToken !== null ? (
         <RevealEnvelopeView
           key={activeToken}
