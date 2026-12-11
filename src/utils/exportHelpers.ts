@@ -150,139 +150,530 @@ export async function downloadOrganizerPdf(
   doc.save(`${slug}-organizer-packet.pdf`);
 }
 
-export async function downloadKeepsakePdf(payload: RevealPayload): Promise<void> {
-  const { jsPDF } = await import('jspdf');
-  const doc = new jsPDF({ unit: 'pt', format: 'a5' });
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 32;
-  const contentWidth = pageWidth - margin * 2;
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number
+): void {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + width, y, x + width, y + height, r);
+  ctx.arcTo(x + width, y + height, x, y + height, r);
+  ctx.arcTo(x, y + height, x, y, r);
+  ctx.arcTo(x, y, x + width, y, r);
+  ctx.closePath();
+}
 
-  // Soft winter sky canvas
-  doc.setFillColor(235, 245, 253);
-  doc.rect(0, 0, pageWidth, pageHeight, 'F');
+function wrapCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const paragraphs = text.split(/\r?\n/);
+  const lines: string[] = [];
 
-  // Top coral stripe
-  doc.setFillColor(240, 84, 79);
-  doc.rect(0, 0, pageWidth, 8, 'F');
+  for (const paragraph of paragraphs) {
+    const words = paragraph.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      lines.push('');
+      continue;
+    }
 
-  // Snow-white keepsake card
-  doc.setFillColor(255, 255, 255);
-  doc.setDrawColor(207, 229, 245);
-  doc.roundedRect(margin, 32, contentWidth, pageHeight - 64, 12, 12, 'FD');
-
-  // Card header
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(240, 84, 79);
-  doc.text(
-    (payload.exchange.companyName || 'SECRET SANTA EXCHANGE').toUpperCase(),
-    pageWidth / 2,
-    66,
-    { align: 'center' }
-  );
-
-  doc.setFont('times', 'bold');
-  doc.setFontSize(22);
-  doc.setTextColor(15, 36, 56);
-  doc.text(payload.exchange.eventTitle || 'Secret Santa Reveal', pageWidth / 2, 92, {
-    align: 'center',
-    maxWidth: contentWidth - 40,
-  });
-
-  // Divider
-  doc.setDrawColor(226, 239, 249);
-  doc.line(margin + 28, 112, pageWidth - margin - 28, 112);
-
-  // Giver greeting
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text(`Prepared privately for ${payload.giverName}`, pageWidth / 2, 136, { align: 'center' });
-
-  // Match highlight box
-  doc.setFillColor(244, 249, 254);
-  doc.setDrawColor(207, 229, 245);
-  doc.roundedRect(margin + 22, 154, contentWidth - 44, 108, 10, 10, 'FD');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(45, 143, 213);
-  doc.text('YOU ARE BUYING A GIFT FOR', pageWidth / 2, 178, { align: 'center' });
-
-  doc.setFont('times', 'bold');
-  doc.setFontSize(24);
-  doc.setTextColor(15, 36, 56);
-  doc.text(payload.receiverName, pageWidth / 2, 222, {
-    align: 'center',
-    maxWidth: contentWidth - 64,
-  });
-
-  let y = 290;
-
-  // Wishlist hints
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(15, 36, 56);
-  doc.text('Wishlist Hints', margin + 24, y);
-  y += 16;
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10.5);
-  doc.setTextColor(51, 65, 85);
-  const wishlistText = payload.receiverWishlist
-    ? payload.receiverWishlist
-    : 'No specific wishlist hints added — surprise them with something thoughtful!';
-  const wishlistLines = doc.splitTextToSize(wishlistText, contentWidth - 48);
-  doc.text(wishlistLines, margin + 24, y);
-  y += wishlistLines.length * 15 + 22;
-
-  // Exchange details
-  doc.setDrawColor(226, 239, 249);
-  doc.line(margin + 24, y - 8, pageWidth - margin - 24, y - 8);
-  y += 10;
-
-  const details: [string, string][] = [
-    ['Budget', payload.exchange.budget || 'Not specified'],
-    ['Date', payload.exchange.date || 'Not specified'],
-    ['Location', payload.exchange.location || 'Not specified'],
-  ];
-
-  details.forEach(([label, val]) => {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
-    doc.setTextColor(100, 116, 139);
-    doc.text(label, margin + 24, y);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(10);
-    doc.setTextColor(15, 36, 56);
-    doc.text(val, margin + 96, y, { maxWidth: contentWidth - 120 });
-    y += 20;
-  });
-
-  if (payload.exchange.organizerNote) {
-    y += 6;
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
-    doc.setTextColor(100, 116, 139);
-    doc.text('Organizer Note', margin + 24, y);
-    y += 14;
-    doc.setFont('helvetica', 'italic');
-    doc.setFontSize(9.5);
-    doc.setTextColor(51, 65, 85);
-    const noteLines = doc.splitTextToSize(payload.exchange.organizerNote, contentWidth - 48);
-    doc.text(noteLines, margin + 24, y);
+    let current = words[0];
+    for (let i = 1; i < words.length; i += 1) {
+      const candidate = `${current} ${words[i]}`;
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        current = candidate;
+      } else {
+        lines.push(current);
+        current = words[i];
+      }
+    }
+    lines.push(current);
   }
 
-  // Footer
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(148, 163, 184);
-  doc.text('Keep this Secret Santa match private until the exchange!', pageWidth / 2, pageHeight - 48, {
-    align: 'center',
+  return lines.length > 0 ? lines : [''];
+}
+
+function wrapLabelValueLines(
+  ctx: CanvasRenderingContext2D,
+  value: string,
+  firstLineMaxWidth: number,
+  continuationMaxWidth: number
+): string[] {
+  const words = value.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [''];
+
+  const lines: string[] = [];
+  let current = words[0];
+  let limit = firstLineMaxWidth;
+
+  for (let i = 1; i < words.length; i += 1) {
+    const candidate = `${current} ${words[i]}`;
+    if (ctx.measureText(candidate).width <= limit) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = words[i];
+      limit = continuationMaxWidth;
+    }
+  }
+  lines.push(current);
+  return lines;
+}
+
+function loadSvgAsImage(svgEl: SVGSVGElement, pixelSize: number): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    try {
+      const clone = svgEl.cloneNode(true) as SVGSVGElement;
+      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      clone.setAttribute('width', String(pixelSize));
+      clone.setAttribute('height', String(pixelSize));
+      if (!clone.getAttribute('viewBox')) {
+        const rect = svgEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          clone.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+        }
+      }
+
+      const serialized = new XMLSerializer().serializeToString(clone);
+      const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(null);
+      };
+      img.src = url;
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function drawDetailIcon(
+  ctx: CanvasRenderingContext2D,
+  kind: 'wallet' | 'calendar' | 'pin',
+  x: number,
+  y: number,
+  size: number,
+  color: string
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 24, size / 24);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (kind === 'wallet') {
+    ctx.beginPath();
+    ctx.moveTo(19, 7);
+    ctx.lineTo(19, 4);
+    ctx.arcTo(19, 3, 18, 3, 1);
+    ctx.lineTo(5, 3);
+    ctx.arc(5, 5, 2, -Math.PI / 2, Math.PI / 2, true);
+    ctx.lineTo(20, 7);
+    ctx.arcTo(21, 7, 21, 8, 1);
+    ctx.lineTo(21, 11);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(3, 5);
+    ctx.lineTo(3, 19);
+    ctx.arc(5, 19, 2, Math.PI, Math.PI / 2, true);
+    ctx.lineTo(20, 21);
+    ctx.arcTo(21, 21, 21, 20, 1);
+    ctx.lineTo(21, 16);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(22, 12);
+    ctx.lineTo(22, 15);
+    ctx.arcTo(22, 16, 21, 16, 1);
+    ctx.lineTo(18, 16);
+    ctx.arc(18, 14, 2, Math.PI / 2, -Math.PI / 2, false);
+    ctx.lineTo(21, 12);
+    ctx.closePath();
+    ctx.stroke();
+  } else if (kind === 'calendar') {
+    ctx.beginPath();
+    ctx.moveTo(8, 2);
+    ctx.lineTo(8, 6);
+    ctx.moveTo(16, 2);
+    ctx.lineTo(16, 6);
+    ctx.stroke();
+
+    drawRoundedRectPath(ctx, 3, 4, 18, 18, 2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(3, 10);
+    ctx.lineTo(21, 10);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(20, 10);
+    ctx.bezierCurveTo(20, 14.993, 14.461, 20.193, 12.601, 21.799);
+    ctx.bezierCurveTo(12.255, 22.067, 11.745, 22.067, 11.399, 21.799);
+    ctx.bezierCurveTo(9.539, 20.193, 4, 14.993, 4, 10);
+    ctx.arc(12, 10, 8, Math.PI, 0, false);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(12, 10, 3, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+export async function downloadKeepsakePdf(
+  payload: RevealPayload,
+  avatarSvg?: SVGSVGElement | null
+): Promise<void> {
+  if ('fonts' in document) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // Proceed with fallback fonts if browser rejects readiness check
+    }
+  }
+
+  const displayFont = '"Fraunces", Georgia, "Times New Roman", serif';
+  const bodyFont = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+
+  const outerPad = 24;
+  const cardWidth = 512;
+  const cardPadX = 32;
+  const cardRadius = 24;
+  const ribbonHeight = 8;
+  const contentWidth = cardWidth - cardPadX * 2;
+  const scale = 3;
+
+  const eventTitle = payload.exchange.eventTitle || 'Ewings Secret Santa';
+  const giverFirstName = payload.giverName.trim().split(/\s+/)[0] || payload.giverName;
+  const promptText = `${giverFirstName}, you are buying a gift for`;
+  const wishlistText = payload.receiverWishlist
+    ? payload.receiverWishlist
+    : 'No specific hints listed — feel free to surprise them with something thoughtful!';
+
+  const detailItems: Array<{ kind: 'wallet' | 'calendar' | 'pin'; color: string; label: string; value: string }> = [];
+  if (payload.exchange.budget) {
+    detailItems.push({ kind: 'wallet', color: '#F0544F', label: 'Budget: ', value: payload.exchange.budget });
+  }
+  if (payload.exchange.date) {
+    detailItems.push({ kind: 'calendar', color: '#2D8FD5', label: 'Date: ', value: payload.exchange.date });
+  }
+  if (payload.exchange.location) {
+    detailItems.push({ kind: 'pin', color: '#2D8FD5', label: 'Location: ', value: payload.exchange.location });
+  }
+
+  const organizerNote = payload.exchange.organizerNote?.trim() || '';
+
+  // Measure layout using a scratch canvas
+  const measureCanvas = document.createElement('canvas');
+  const mctx = measureCanvas.getContext('2d');
+  if (!mctx) return;
+
+  mctx.font = `600 30px ${displayFont}`;
+  const titleLines = wrapCanvasText(mctx, eventTitle, contentWidth);
+  const titleLineHeight = 36;
+
+  mctx.font = `700 36px ${displayFont}`;
+  const receiverLines = wrapCanvasText(mctx, payload.receiverName, contentWidth);
+  const receiverLineHeight = 42;
+
+  mctx.font = `400 14px ${bodyFont}`;
+  const wishlistLines = wrapCanvasText(mctx, wishlistText, contentWidth);
+  const wishlistLineHeight = 22.75;
+
+  const detailTextWidth = contentWidth - 28;
+  const detailLineHeight = 20;
+  const measuredDetails = detailItems.map((item) => {
+    mctx.font = `400 14px ${bodyFont}`;
+    const labelWidth = mctx.measureText(item.label).width;
+    mctx.font = `600 14px ${bodyFont}`;
+    const valueLines = wrapLabelValueLines(
+      mctx,
+      item.value,
+      Math.max(80, detailTextWidth - labelWidth),
+      detailTextWidth
+    );
+    return { ...item, labelWidth, valueLines };
   });
 
-  const slug = payload.receiverName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  mctx.font = `400 14px ${bodyFont}`;
+  const notePadX = 16;
+  const notePadY = 13;
+  const noteLineHeight = 22.5;
+  const noteLines = organizerNote ? wrapCanvasText(mctx, organizerNote, contentWidth - notePadX * 2) : [];
+  const noteBoxHeight = organizerNote ? noteLines.length * noteLineHeight + notePadY * 2 : 0;
+
+  // Compute exact vertical coordinates matching RevealEnvelopeView card proportions
+  const cardX = outerPad;
+  const cardY = outerPad;
+  const leftX = cardX + cardPadX;
+  const rightX = cardX + cardWidth - cardPadX;
+  const centerX = cardX + cardWidth / 2;
+
+  let cursorY = cardY + ribbonHeight + 32;
+  const titleStartY = cursorY;
+  cursorY += titleLines.length * titleLineHeight + 20;
+  const divider1Y = cursorY;
+
+  cursorY += 24;
+  const avatarDiameter = 88;
+  const avatarInnerPad = 4;
+  const avatarRingWidth = 4;
+  const avatarOuterRadius = avatarDiameter / 2 + avatarInnerPad + avatarRingWidth;
+  const avatarCenterY = cursorY + avatarOuterRadius;
+  cursorY += avatarOuterRadius * 2 + 16;
+
+  const promptY = cursorY;
+  cursorY += 20 + 4;
+
+  const receiverStartY = cursorY;
+  cursorY += receiverLines.length * receiverLineHeight + 24;
+  const divider2Y = cursorY;
+
+  cursorY += 20;
+  const wishlistHeadingY = cursorY;
+  cursorY += 16 + 6;
+  const wishlistStartY = cursorY;
+  cursorY += wishlistLines.length * wishlistLineHeight + 20;
+  const divider3Y = cursorY;
+
+  const hasMetadata = measuredDetails.length > 0 || Boolean(organizerNote);
+  let detailsStartY = cursorY;
+  if (hasMetadata) {
+    cursorY += 20;
+    detailsStartY = cursorY;
+    measuredDetails.forEach((item, idx) => {
+      cursorY += item.valueLines.length * detailLineHeight;
+      if (idx < measuredDetails.length - 1) {
+        cursorY += 12;
+      }
+    });
+    if (organizerNote) {
+      cursorY += measuredDetails.length > 0 ? 16 : 0;
+    }
+  }
+  const noteBoxY = cursorY;
+  if (organizerNote) {
+    cursorY += noteBoxHeight;
+  }
+
+  const cardBottomPad = 32;
+  const cardHeight = cursorY - cardY + cardBottomPad;
+  const canvasWidth = cardWidth + outerPad * 2;
+  const canvasHeight = Math.ceil(cardHeight + outerPad * 2);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = canvasWidth * scale;
+  canvas.height = canvasHeight * scale;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.scale(scale, scale);
+  ctx.textBaseline = 'top';
+
+  // Winter sky backdrop
+  ctx.fillStyle = '#EBF5FD';
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  // Soft elevation shadow behind the white card
+  ctx.save();
+  ctx.shadowColor = 'rgba(15, 36, 56, 0.10)';
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 8;
+  drawRoundedRectPath(ctx, cardX, cardY, cardWidth, cardHeight, cardRadius);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.restore();
+
+  // Clip inside rounded card for coral top ribbon
+  ctx.save();
+  drawRoundedRectPath(ctx, cardX, cardY, cardWidth, cardHeight, cardRadius);
+  ctx.clip();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(cardX, cardY, cardWidth, cardHeight);
+  ctx.fillStyle = '#F0544F';
+  ctx.fillRect(cardX, cardY, cardWidth, ribbonHeight);
+  ctx.restore();
+
+  // Crisp card border
+  drawRoundedRectPath(ctx, cardX + 0.5, cardY + 0.5, cardWidth - 1, cardHeight - 1, cardRadius);
+  ctx.strokeStyle = '#CDE3F5';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Event title
+  ctx.fillStyle = '#0F2438';
+  ctx.font = `600 30px ${displayFont}`;
+  ctx.textAlign = 'center';
+  titleLines.forEach((line, i) => {
+    ctx.fillText(line, centerX, titleStartY + i * titleLineHeight);
+  });
+
+  // Divider 1
+  ctx.strokeStyle = '#E6F1FA';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(leftX, divider1Y + 0.5);
+  ctx.lineTo(rightX, divider1Y + 0.5);
+  ctx.stroke();
+
+  // Avatar outer ring (#EAF5FD) + white inner frame
+  ctx.beginPath();
+  ctx.arc(centerX, avatarCenterY, avatarOuterRadius, 0, Math.PI * 2);
+  ctx.fillStyle = '#EAF5FD';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(centerX, avatarCenterY, avatarDiameter / 2 + avatarInnerPad, 0, Math.PI * 2);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+
+  const avatarImg = avatarSvg ? await loadSvgAsImage(avatarSvg, avatarDiameter * scale) : null;
+  if (avatarImg) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(centerX, avatarCenterY, avatarDiameter / 2, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(
+      avatarImg,
+      centerX - avatarDiameter / 2,
+      avatarCenterY - avatarDiameter / 2,
+      avatarDiameter,
+      avatarDiameter
+    );
+    ctx.restore();
+  } else {
+    ctx.beginPath();
+    ctx.arc(centerX, avatarCenterY, avatarDiameter / 2, 0, Math.PI * 2);
+    ctx.fillStyle = '#F4EFEA';
+    ctx.fill();
+    const initial = (payload.receiverName.trim()[0] || '?').toUpperCase();
+    ctx.fillStyle = '#0F2438';
+    ctx.font = `700 34px ${displayFont}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(initial, centerX, avatarCenterY + 1);
+    ctx.textBaseline = 'top';
+  }
+
+  // Giver prompt line
+  ctx.fillStyle = '#2D8FD5';
+  ctx.font = `600 14px ${bodyFont}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(promptText, centerX, promptY);
+
+  // Recipient name
+  ctx.fillStyle = '#0F2438';
+  ctx.font = `700 36px ${displayFont}`;
+  ctx.textAlign = 'center';
+  receiverLines.forEach((line, i) => {
+    ctx.fillText(line, centerX, receiverStartY + i * receiverLineHeight);
+  });
+
+  // Divider 2
+  ctx.strokeStyle = '#E6F1FA';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(leftX, divider2Y + 0.5);
+  ctx.lineTo(rightX, divider2Y + 0.5);
+  ctx.stroke();
+
+  // Wishlist hints
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#546E85';
+  ctx.font = `600 12px ${bodyFont}`;
+  if ('letterSpacing' in ctx) {
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0.6px';
+  }
+  ctx.fillText('WISHLIST HINTS', leftX, wishlistHeadingY);
+  if ('letterSpacing' in ctx) {
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0px';
+  }
+
+  ctx.fillStyle = '#0F2438';
+  ctx.font = `400 14px ${bodyFont}`;
+  wishlistLines.forEach((line, i) => {
+    ctx.fillText(line, leftX, wishlistStartY + i * wishlistLineHeight);
+  });
+
+  // Divider 3 & Metadata section
+  if (hasMetadata) {
+    ctx.strokeStyle = '#E6F1FA';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(leftX, divider3Y + 0.5);
+    ctx.lineTo(rightX, divider3Y + 0.5);
+    ctx.stroke();
+
+    let rowY = detailsStartY;
+    const textX = leftX + 28;
+    measuredDetails.forEach((item) => {
+      drawDetailIcon(ctx, item.kind, leftX, rowY + 1, 16, item.color);
+
+      ctx.font = `400 14px ${bodyFont}`;
+      ctx.fillStyle = '#546E85';
+      ctx.fillText(item.label, textX, rowY);
+
+      ctx.font = `600 14px ${bodyFont}`;
+      ctx.fillStyle = '#0F2438';
+      item.valueLines.forEach((line, lineIdx) => {
+        const lineX = lineIdx === 0 ? textX + item.labelWidth : textX;
+        ctx.fillText(line, lineX, rowY + lineIdx * detailLineHeight);
+      });
+
+      rowY += item.valueLines.length * detailLineHeight + 12;
+    });
+
+    if (organizerNote) {
+      drawRoundedRectPath(ctx, leftX, noteBoxY, contentWidth, noteBoxHeight, 12);
+      ctx.fillStyle = '#F4FAFF';
+      ctx.fill();
+      ctx.strokeStyle = '#DCEEFB';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.font = `400 14px ${bodyFont}`;
+      ctx.fillStyle = '#334155';
+      noteLines.forEach((line, i) => {
+        ctx.fillText(line, leftX + notePadX, noteBoxY + notePadY + i * noteLineHeight);
+      });
+    }
+  }
+
+  const { jsPDF } = await import('jspdf');
+  const pdfWidth = canvasWidth * 0.75;
+  const pdfHeight = canvasHeight * 0.75;
+  const doc = new jsPDF({
+    unit: 'pt',
+    orientation: pdfHeight >= pdfWidth ? 'portrait' : 'landscape',
+    format: [pdfWidth, pdfHeight],
+  });
+
+  const imgData = canvas.toDataURL('image/png');
+  doc.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+
+  const slug = payload.receiverName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'match';
   doc.save(`secret-santa-keepsake-${slug}.pdf`);
 }
