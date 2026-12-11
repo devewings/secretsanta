@@ -1,0 +1,29 @@
+{
+  "entities": {
+    "EnvelopeReceipt": {
+      "title": "EnvelopeReceipt",
+      "description": "Write-once anonymous receipt recording that a Secret Santa envelope link (keyed strictly by the 64-character SHA-256 hex digest of its reveal token) has been opened.",
+      "type": "object",
+      "properties": {
+        "opened": {
+          "type": "boolean",
+          "description": "Always true once created to indicate the envelope has been unwrapped."
+        },
+        "openedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the envelope was first opened."
+        }
+      },
+      "required": ["opened", "openedAt"]
+    }
+  },
+  "firestore": {
+    "/envelopes/{envelopeHash}": {
+      "schema": {
+        "$ref": "#/entities/EnvelopeReceipt"
+      },
+      "description": "Write-once envelope opened receipts indexed by 64-char lowercase SHA-256 hex hash of the reveal token. Contains no PII or reveal payload; listing, updates, and deletes are forbidden."
+    }
+  }
+}

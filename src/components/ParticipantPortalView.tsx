@@ -76,11 +76,6 @@ export const ParticipantPortalView: React.FC<ParticipantPortalViewProps> = ({
               ))}
             </div>
 
-            {exchange.companyName && (
-              <p className="text-xs font-semibold tracking-wide text-[#F0544F] mb-1.5">
-                {exchange.companyName}
-              </p>
-            )}
             <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#0F2438] text-balance">
               {exchange.eventTitle || 'Ewings Secret Santa'}
             </h1>

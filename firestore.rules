@@ -1,0 +1,60 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: envelopes
+// Document ID: {envelopeHash} — 64-char lowercase SHA-256 hex digest of the reveal token
+// Fields:
+//   - opened: boolean (required, must be true)
+//   - openedAt: timestamp (required, must equal request.time)
+//
+// Access Model:
+//   - Contains ZERO PII, names, wishlists, or raw reveal tokens.
+//   - Recipients open links on any browser/device with no login required.
+//   - Single-document `get` and write-once `create` are restricted to exact
+//     64-char hex SHA-256 document IDs (capability hash of the private link).
+//   - Collection `list`, `update`, and `delete` are permanently denied.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidEnvelopeHash(id) {
+      return id is string
+        && id.size() == 64
+        && id.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidEnvelopeReceipt(data) {
+      return data.keys().hasAll(['opened', 'openedAt'])
+        && data.keys().hasOnly(['opened', 'openedAt'])
+        && data.opened is bool
+        && data.opened == true
+        && data.openedAt is timestamp
+        && data.openedAt == request.time;
+    }
+
+    match /envelopes/{envelopeHash} {
+      // Capability-based single-document lookup using SHA-256 hash of reveal token (no PII stored)
+      allow get: if isValidEnvelopeHash(envelopeHash);
+      // Never allow enumerating opened envelopes
+      allow list: if false;
+      // Write-once receipt recording the exact server time the envelope was first opened
+      allow create: if isValidEnvelopeHash(envelopeHash)
+        && isValidEnvelopeReceipt(incoming());
+      // Terminal state lock: once opened, an envelope can never be resealed, modified, or deleted
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Calendar,
@@ -13,6 +13,12 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import type { RevealPayload } from '../types/secretSanta';
 import { downloadKeepsakePdf } from '../utils/exportHelpers';
+import {
+  fetchEnvelopeOpenedRemote,
+  markEnvelopeOpenedLocally,
+  saveEnvelopeOpenedRemote,
+  wasEnvelopeOpenedLocally,
+} from '../utils/envelopeReceiptStore';
 import { WinterAvatar } from './WinterAvatar';
 
 interface RevealEnvelopeViewProps {
@@ -24,34 +30,45 @@ interface RevealEnvelopeViewProps {
 
 type EnvelopePhase = 'sealed' | 'opening' | 'revealed';
 
-const OPENED_KEY_PREFIX = 'ewings_envelope_opened_v1:';
-
-function wasEnvelopeOpened(token: string): boolean {
-  try {
-    return window.localStorage.getItem(`${OPENED_KEY_PREFIX}${token}`) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function markEnvelopeOpened(token: string): void {
-  try {
-    window.localStorage.setItem(`${OPENED_KEY_PREFIX}${token}`, '1');
-  } catch {
-    // Ignore storage write errors
-  }
-}
-
 export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
   token,
   payload,
   isPreviewMode = false,
   onExitToStudio,
 }) => {
+  const hasPayload = payload !== null;
+  const initiallyOpened = !isPreviewMode && hasPayload && wasEnvelopeOpenedLocally(token);
+
   const [phase, setPhase] = useState<EnvelopePhase>(() =>
-    !isPreviewMode && payload && wasEnvelopeOpened(token) ? 'revealed' : 'sealed'
+    initiallyOpened ? 'revealed' : 'sealed'
+  );
+  const [checkingStatus, setCheckingStatus] = useState<boolean>(
+    () => !isPreviewMode && hasPayload && !initiallyOpened
   );
   const [copiedReminder, setCopiedReminder] = useState(false);
+
+  useEffect(() => {
+    if (isPreviewMode || !hasPayload || initiallyOpened) {
+      return;
+    }
+    let cancelled = false;
+    fetchEnvelopeOpenedRemote(token)
+      .then((opened) => {
+        if (cancelled) return;
+        if (opened) {
+          setPhase('revealed');
+        }
+        setCheckingStatus(false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCheckingStatus(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, isPreviewMode, hasPayload, initiallyOpened]);
 
   if (!payload) {
     return (
@@ -82,7 +99,10 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
   const handleOpenEnvelope = () => {
     if (phase !== 'sealed') return;
     if (!isPreviewMode) {
-      markEnvelopeOpened(token);
+      markEnvelopeOpenedLocally(token);
+      saveEnvelopeOpenedRemote(token).catch(() => {
+        // Structured error already logged inside handleFirestoreError
+      });
     }
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) {
@@ -116,6 +136,7 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
   };
 
   const isFlapOpen = phase === 'opening' || phase === 'revealed';
+  const giverFirstName = payload.giverName.trim().split(/\s+/)[0] || payload.giverName;
 
   return (
     <div className="relative z-10 min-h-screen flex flex-col">
@@ -142,29 +163,25 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
       <main className="flex-1 flex flex-col items-center justify-center px-4 py-10 sm:py-14">
         {/* Event Header */}
         <div className="text-center max-w-xl mx-auto mb-8">
-          {payload.exchange.companyName && (
-            <p className="text-xs font-semibold tracking-wide text-[#F0544F] mb-1.5">
-              {payload.exchange.companyName}
-            </p>
-          )}
           <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#0F2438] text-balance">
             {payload.exchange.eventTitle || 'Secret Santa Exchange'}
           </h1>
-
-          <div className="mt-4 inline-flex items-center gap-3 bg-white/85 border border-[#CDE3F5] rounded-2xl px-4 py-2 shadow-xs">
-            <WinterAvatar avatar={payload.giverAvatar} size={34} />
-            <div className="text-left">
-              <p className="text-xs text-[#546E85]">Private envelope for</p>
-              <p className="text-sm font-semibold text-[#0F2438]">
-                {payload.giverName}
-              </p>
-            </div>
-          </div>
         </div>
 
         {/* Interactive 3D Envelope or Revealed Match Card */}
         <AnimatePresence mode="wait">
-          {phase !== 'revealed' ? (
+          {checkingStatus ? (
+            <motion.div
+              key="checking-stage"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: { duration: 0.15 } }}
+              className="w-full max-w-[440px] mx-auto h-[290px] rounded-2xl bg-white/85 border border-[#CDE3F5] shadow-sm flex flex-col items-center justify-center gap-3 text-[#546E85]"
+            >
+              <Gift className="w-7 h-7 text-[#F0544F] animate-pulse" />
+              <p className="text-sm font-medium">Loading your envelope...</p>
+            </motion.div>
+          ) : phase !== 'revealed' ? (
             <motion.div
               key="envelope-stage"
               initial={{ opacity: 0, y: 12 }}
@@ -203,8 +220,8 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
                     style={{ zIndex: isFlapOpen ? 25 : 10 }}
                   >
                     <WinterAvatar avatar={payload.receiverAvatar} size={56} />
-                    <p className="text-[11px] font-semibold tracking-wide text-[#2D8FD5] mt-2.5">
-                      YOUR SECRET SANTA MATCH
+                    <p className="text-xs font-semibold text-[#2D8FD5] mt-2.5">
+                      {giverFirstName}, you are buying a gift for
                     </p>
                     <p className="font-display text-2xl font-semibold text-[#0F2438] mt-0.5">
                       {payload.receiverName}
@@ -339,8 +356,8 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
                   <div className="ring-4 ring-[#EAF5FD] rounded-full p-1 bg-white">
                     <WinterAvatar avatar={payload.receiverAvatar} size={88} />
                   </div>
-                  <p className="mt-4 text-xs font-semibold tracking-wider uppercase text-[#2D8FD5]">
-                    You are buying a gift for
+                  <p className="mt-4 text-sm font-semibold text-[#2D8FD5]">
+                    {giverFirstName}, you are buying a gift for
                   </p>
                   <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#0F2438] mt-1 text-balance">
                     {payload.receiverName}
