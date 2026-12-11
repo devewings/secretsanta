@@ -9,8 +9,28 @@ import {
 import { SnowfallCanvas } from './components/SnowfallCanvas';
 import { OrganizerStudio } from './components/OrganizerStudio';
 import { RevealEnvelopeView } from './components/RevealEnvelopeView';
+import { ParticipantPortalView } from './components/ParticipantPortalView';
 
 const STORAGE_KEY = 'wintergift_studio_state_v1';
+const SESSION_UNLOCK_KEY = 'ewings_organizer_unlocked';
+const PASSCODE_HASH_KEY = 'ewings_organizer_passcode_hash';
+// SHA-256 of default organizer passcode "ewings2026"
+const DEFAULT_PASSCODE_HASH = 'a0eaac0053939a456078caa5768e0be6c9a06c6786e5d5ea8ef2d614c177f839';
+
+async function hashPasscode(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value.trim());
+  if (window.crypto?.subtle) {
+    const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  // Fallback FNV-1a hex if subtle crypto is unavailable
+  let h = 0x811c9dc5;
+  for (let i = 0; i < bytes.length; i++) {
+    h ^= bytes[i];
+    h = Math.imul(h, 0x01000193);
+  }
+  return `fnv-${(h >>> 0).toString(16)}`;
+}
 
 interface PersistedStudioState {
   participants: Participant[];
@@ -122,7 +142,9 @@ function loadInitialState(): PersistedStudioState {
 
 function getRevealParamFromUrl(): string | null {
   const params = new URLSearchParams(window.location.search);
-  return params.get('r') ?? params.get('reveal');
+  const raw = params.get('r') ?? params.get('reveal');
+  const trimmed = raw?.trim() ?? '';
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 export default function App() {
@@ -130,6 +152,13 @@ export default function App() {
   const [previewToken, setPreviewToken] = useState<string | null>(null);
   const [studioState, setStudioState] = useState<PersistedStudioState>(() => loadInitialState());
   const [drawError, setDrawError] = useState<string | null>(null);
+  const [isStudioUnlocked, setIsStudioUnlocked] = useState<boolean>(() => {
+    try {
+      return window.sessionStorage.getItem(SESSION_UNLOCK_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     const handlePopState = () => {
@@ -152,7 +181,6 @@ export default function App() {
     () => (activeToken ? decodeRevealToken(activeToken) : null),
     [activeToken]
   );
-
 
   const handleUpdateParticipants = (nextParticipants: Participant[]) => {
     setDrawError(null);
@@ -256,17 +284,59 @@ export default function App() {
     setUrlToken(null);
   };
 
+  const handleVerifyPasscode = async (passcode: string): Promise<boolean> => {
+    const enteredHash = await hashPasscode(passcode);
+    let storedHash = DEFAULT_PASSCODE_HASH;
+    try {
+      storedHash = window.localStorage.getItem(PASSCODE_HASH_KEY) || DEFAULT_PASSCODE_HASH;
+    } catch {
+      // Fallback to default hash
+    }
+    // Also allow fallback comparison if subtle crypto was unavailable when default hash was computed
+    const valid =
+      enteredHash === storedHash ||
+      (!window.crypto?.subtle && passcode.trim() === 'ewings2026');
+    if (valid) {
+      try {
+        window.sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
+      } catch {
+        // Ignore session storage errors
+      }
+      setIsStudioUnlocked(true);
+    }
+    return valid;
+  };
+
+  const handleLockStudio = () => {
+    try {
+      window.sessionStorage.removeItem(SESSION_UNLOCK_KEY);
+    } catch {
+      // Ignore
+    }
+    setIsStudioUnlocked(false);
+  };
+
+  const handleUpdatePasscode = async (newPasscode: string): Promise<void> => {
+    const nextHash = await hashPasscode(newPasscode);
+    try {
+      window.localStorage.setItem(PASSCODE_HASH_KEY, nextHash);
+    } catch {
+      // Ignore
+    }
+  };
+
   return (
     <div className="relative min-h-screen overflow-x-hidden">
       <SnowfallCanvas />
       {activeToken !== null ? (
         <RevealEnvelopeView
           key={activeToken}
+          token={activeToken}
           payload={decodedPayload}
           isPreviewMode={previewToken !== null}
           onExitToStudio={handleExitReveal}
         />
-      ) : (
+      ) : isStudioUnlocked ? (
         <OrganizerStudio
           participants={studioState.participants}
           exchange={studioState.exchange}
@@ -279,6 +349,13 @@ export default function App() {
           onRunDraw={handleRunDraw}
           onToggleSent={handleToggleSent}
           onPreviewToken={(token) => setPreviewToken(token)}
+          onLockStudio={handleLockStudio}
+          onUpdatePasscode={handleUpdatePasscode}
+        />
+      ) : (
+        <ParticipantPortalView
+          exchange={studioState.exchange}
+          onVerifyPasscode={handleVerifyPasscode}
         />
       )}
     </div>

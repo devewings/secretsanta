@@ -15,6 +15,7 @@ import {
   UserPlus,
   ExternalLink,
   AlertCircle,
+  Lock,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AVATAR_OPTIONS } from '../data/defaultTeam';
@@ -45,6 +46,8 @@ interface OrganizerStudioProps {
   onRunDraw: () => boolean;
   onToggleSent: (giverId: string) => void;
   onPreviewToken: (token: string) => void;
+  onLockStudio: () => void;
+  onUpdatePasscode: (newPasscode: string) => Promise<void>;
 }
 
 export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
@@ -59,6 +62,8 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   onRunDraw,
   onToggleSent,
   onPreviewToken,
+  onLockStudio,
+  onUpdatePasscode,
 }) => {
   const [activeTab, setActiveTab] = useState<StudioTab>(draw ? 'urls' : 'participants');
   const [showSpoilers, setShowSpoilers] = useState(false);
@@ -69,6 +74,8 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   const [copiedState, setCopiedState] = useState<{ id: string; kind: 'url' | 'invite' } | null>(null);
   const [isShuffling, setIsShuffling] = useState(false);
   const [shuffleTick, setShuffleTick] = useState(0);
+  const [newPasscode, setNewPasscode] = useState('');
+  const [passcodeSaved, setPasscodeSaved] = useState(false);
 
   const studioRef = useRef<HTMLDivElement | null>(null);
 
@@ -437,9 +444,8 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             {/* Participant Rows */}
             <div className="bg-white border border-[#CDE3F5] rounded-2xl shadow-sm divide-y divide-[#E6F1FA]">
               <div className="hidden lg:grid lg:grid-cols-12 gap-4 px-5 py-3 text-xs font-semibold text-[#546E85] bg-[#F7FBFF] rounded-t-2xl">
-                <div className="col-span-4">Participant</div>
-                <div className="col-span-3">Role</div>
-                <div className="col-span-3">Wishlist Hints (Optional)</div>
+                <div className="col-span-5">Participant</div>
+                <div className="col-span-5">Wishlist Hints (Optional)</div>
                 <div className="col-span-2 text-right">Exclusions</div>
               </div>
 
@@ -454,7 +460,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     className="p-4 sm:px-5 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-center hover:bg-[#FAFDFE] transition-colors"
                   >
                     {/* Avatar + Name */}
-                    <div className="lg:col-span-4 flex items-center gap-3">
+                    <div className="lg:col-span-5 flex items-center gap-3">
                       <span className="text-xs font-mono-tabular text-[#94A3B8] w-5 shrink-0">
                         {String(index + 1).padStart(2, '0')}
                       </span>
@@ -512,20 +518,8 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                       />
                     </div>
 
-                    {/* Role */}
-                    <div className="lg:col-span-3 pl-8 lg:pl-0">
-                      <input
-                        type="text"
-                        value={person.role}
-                        onChange={(e) => handleFieldChange(person.id, 'role', e.target.value)}
-                        placeholder="Role (e.g. Software Engineer)"
-                        aria-label={`Role for ${person.name || `participant ${index + 1}`}`}
-                        className="w-full rounded-lg border border-[#DCEEFB] bg-[#F9FCFF] px-3 py-2 text-sm text-[#334155] placeholder:text-[#94A3B8] focus:border-[#2D8FD5] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2D8FD5]/15"
-                      />
-                    </div>
-
                     {/* Wishlist */}
-                    <div className="lg:col-span-3 pl-8 lg:pl-0">
+                    <div className="lg:col-span-5 pl-8 lg:pl-0">
                       <input
                         type="text"
                         value={person.wishlist}
@@ -772,7 +766,6 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                                     {giver.name || 'Unnamed'}
                                   </p>
                                   <p className="text-xs text-[#546E85] truncate">
-                                    {giver.role ? `${giver.role} · ` : ''}
                                     {showSpoilers && receiver ? (
                                       <span className="text-[#C93B36] font-medium">
                                         Buys for {receiver.name}
@@ -993,6 +986,45 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                     className="w-full rounded-xl border border-[#CDE3F5] bg-[#F8FBFF] px-3.5 py-2.5 text-sm text-[#0F2438] focus:border-[#2D8FD5] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2D8FD5]/15"
                   />
                 </div>
+
+                {/* Organizer Passcode Update */}
+                <div className="pt-4 border-t border-[#E6F1FA]">
+                  <label
+                    htmlFor="update-passcode"
+                    className="block text-xs font-semibold text-[#546E85] mb-1.5"
+                  >
+                    Organizer Passcode
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <input
+                      id="update-passcode"
+                      type="password"
+                      value={newPasscode}
+                      onChange={(e) => {
+                        setNewPasscode(e.target.value);
+                        if (passcodeSaved) setPasscodeSaved(false);
+                      }}
+                      placeholder="Set a new organizer passcode..."
+                      className="flex-1 min-w-0 rounded-xl border border-[#CDE3F5] bg-[#F8FBFF] px-3.5 py-2 text-sm text-[#0F2438] focus:border-[#2D8FD5] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2D8FD5]/15"
+                    />
+                    <button
+                      type="button"
+                      disabled={newPasscode.trim().length < 4}
+                      onClick={async () => {
+                        await onUpdatePasscode(newPasscode.trim());
+                        setNewPasscode('');
+                        setPasscodeSaved(true);
+                        window.setTimeout(() => setPasscodeSaved(false), 2200);
+                      }}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0F2438] hover:bg-[#1E3A56] text-white disabled:opacity-40 transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      {passcodeSaved ? 'Passcode Updated' : 'Update Passcode'}
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-[#546E85] mt-1.5">
+                    Protects the Organizer Studio if someone opens the root URL without a reveal token.
+                  </p>
+                </div>
               </div>
 
               {/* Live Preview Card */}
@@ -1040,6 +1072,18 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
           </section>
         )}
       </main>
+
+      <footer className="max-w-6xl w-full mx-auto px-4 sm:px-6 pb-8 pt-2 flex items-center justify-between text-xs text-[#546E85]">
+        <span>Ewings Secret Santa</span>
+        <button
+          type="button"
+          onClick={onLockStudio}
+          className="inline-flex items-center gap-1.5 text-[#546E85] hover:text-[#0F2438] transition-colors cursor-pointer"
+        >
+          <Lock className="w-3.5 h-3.5" />
+          <span>Lock Studio</span>
+        </button>
+      </footer>
 
       <BulkPasteModal
         isOpen={isBulkOpen}

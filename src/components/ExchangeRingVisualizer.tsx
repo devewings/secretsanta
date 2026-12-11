@@ -251,7 +251,7 @@ export const ExchangeRingVisualizer: React.FC<ExchangeRingVisualizerProps> = ({
               }}
               className={`absolute -translate-x-1/2 -translate-y-1/2 group flex flex-col items-center focus:outline-none`}
               aria-pressed={isSelected}
-              title={`${participant.name} (${participant.role || 'Team Member'})`}
+              title={participant.name}
             >
               <span
                 className={`relative rounded-full p-0.5 transition-transform duration-150 group-hover:scale-105 ${

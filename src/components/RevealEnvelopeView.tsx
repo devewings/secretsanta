@@ -16,6 +16,7 @@ import { downloadKeepsakePdf } from '../utils/exportHelpers';
 import { WinterAvatar } from './WinterAvatar';
 
 interface RevealEnvelopeViewProps {
+  token: string;
   payload: RevealPayload | null;
   isPreviewMode?: boolean;
   onExitToStudio: () => void;
@@ -23,12 +24,33 @@ interface RevealEnvelopeViewProps {
 
 type EnvelopePhase = 'sealed' | 'opening' | 'revealed';
 
+const OPENED_KEY_PREFIX = 'ewings_envelope_opened_v1:';
+
+function wasEnvelopeOpened(token: string): boolean {
+  try {
+    return window.localStorage.getItem(`${OPENED_KEY_PREFIX}${token}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markEnvelopeOpened(token: string): void {
+  try {
+    window.localStorage.setItem(`${OPENED_KEY_PREFIX}${token}`, '1');
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
 export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
+  token,
   payload,
   isPreviewMode = false,
   onExitToStudio,
 }) => {
-  const [phase, setPhase] = useState<EnvelopePhase>('sealed');
+  const [phase, setPhase] = useState<EnvelopePhase>(() =>
+    !isPreviewMode && payload && wasEnvelopeOpened(token) ? 'revealed' : 'sealed'
+  );
   const [copiedReminder, setCopiedReminder] = useState(false);
 
   if (!payload) {
@@ -50,7 +72,7 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
             className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#F0544F] hover:bg-[#DC423D] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Open Organizer Studio</span>
+            <span>{isPreviewMode ? 'Back to Studio' : 'Back to Event Home'}</span>
           </button>
         </div>
       </div>
@@ -59,6 +81,9 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
 
   const handleOpenEnvelope = () => {
     if (phase !== 'sealed') return;
+    if (!isPreviewMode) {
+      markEnvelopeOpened(token);
+    }
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) {
       setPhase('revealed');
@@ -74,7 +99,7 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
   const handleCopyReminder = async () => {
     const lines = [
       `My Secret Santa Match (${payload.exchange.eventTitle || 'Gift Exchange'})`,
-      `Recipient: ${payload.receiverName}${payload.receiverRole ? ` — ${payload.receiverRole}` : ''}`,
+      `Recipient: ${payload.receiverName}`,
       payload.receiverWishlist ? `Wishlist hints: ${payload.receiverWishlist}` : '',
       payload.exchange.budget ? `Budget: ${payload.exchange.budget}` : '',
       payload.exchange.date ? `Date: ${payload.exchange.date}` : '',
@@ -132,9 +157,6 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
               <p className="text-xs text-[#546E85]">Private envelope for</p>
               <p className="text-sm font-semibold text-[#0F2438]">
                 {payload.giverName}
-                {payload.giverRole && (
-                  <span className="font-normal text-[#546E85]"> · {payload.giverRole}</span>
-                )}
               </p>
             </div>
           </div>
@@ -187,9 +209,6 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
                     <p className="font-display text-2xl font-semibold text-[#0F2438] mt-0.5">
                       {payload.receiverName}
                     </p>
-                    {payload.receiverRole && (
-                      <p className="text-xs text-[#546E85] mt-0.5">{payload.receiverRole}</p>
-                    )}
                   </motion.div>
 
                   {/* Front Pocket (SVG Crisp Folds + Airmail Coral Trim) */}
@@ -326,11 +345,6 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
                   <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#0F2438] mt-1 text-balance">
                     {payload.receiverName}
                   </h2>
-                  {payload.receiverRole && (
-                    <p className="text-sm font-medium text-[#546E85] mt-1">
-                      {payload.receiverRole}
-                    </p>
-                  )}
                 </div>
 
                 {/* Wishlist Hints */}
@@ -424,15 +438,21 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
           )}
         </AnimatePresence>
 
-        {/* Subtle Footer Action */}
+        {/* Subtle Footer */}
         <div className="mt-8 text-center">
-          <button
-            type="button"
-            onClick={onExitToStudio}
-            className="text-xs font-medium text-[#546E85] hover:text-[#0F2438] underline underline-offset-4 cursor-pointer"
-          >
-            {isPreviewMode ? 'Return to Organizer Studio' : 'Organizing an exchange? Open Organizer Studio'}
-          </button>
+          {isPreviewMode ? (
+            <button
+              type="button"
+              onClick={onExitToStudio}
+              className="text-xs font-medium text-[#546E85] hover:text-[#0F2438] underline underline-offset-4 cursor-pointer"
+            >
+              Return to Organizer Studio
+            </button>
+          ) : (
+            <p className="text-xs text-[#546E85]">
+              Keep your match secret until the exchange!
+            </p>
+          )}
         </div>
       </main>
     </div>

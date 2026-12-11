@@ -15,9 +15,8 @@ export function downloadOrganizerCsv(
   const byId = new Map(participants.map((p) => [p.id, p]));
   const headers = [
     'Giver Name',
-    'Giver Role',
     'Sent Status',
-    ...(includeSpoilers ? ['Assigned Recipient', 'Recipient Role'] : []),
+    ...(includeSpoilers ? ['Assigned Recipient'] : []),
     'Personalized Reveal URL',
   ];
 
@@ -28,9 +27,8 @@ export function downloadOrganizerCsv(
 
     const cols = [
       giver?.name ?? '',
-      giver?.role ?? '',
       assignment.sent ? 'Sent' : 'Not Sent',
-      ...(includeSpoilers ? [receiver?.name ?? '', receiver?.role ?? ''] : []),
+      ...(includeSpoilers ? [receiver?.name ?? ''] : []),
       url,
     ];
     return cols.map(csvEscape).join(',');
@@ -125,14 +123,14 @@ export async function downloadOrganizerPdf(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9.5);
     doc.setTextColor(71, 85, 105);
-    const statusText = `${giver.role ? `${giver.role} · ` : ''}${assignment.sent ? 'Sent' : 'Not Sent'}`;
+    const statusText = assignment.sent ? 'Sent' : 'Not Sent';
     doc.text(statusText, pageWidth - margin - 12, y + 18, { align: 'right' });
 
     if (includeSpoilers && receiver) {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(9.5);
       doc.setTextColor(225, 71, 66);
-      doc.text(`Buys gift for: ${receiver.name}${receiver.role ? ` (${receiver.role})` : ''}`, margin + 12, y + 34);
+      doc.text(`Buys gift for: ${receiver.name}`, margin + 12, y + 34);
     }
 
     doc.setFont('helvetica', 'normal');
@@ -215,17 +213,10 @@ export async function downloadKeepsakePdf(payload: RevealPayload): Promise<void>
   doc.setFont('times', 'bold');
   doc.setFontSize(24);
   doc.setTextColor(15, 36, 56);
-  doc.text(payload.receiverName, pageWidth / 2, 212, {
+  doc.text(payload.receiverName, pageWidth / 2, 222, {
     align: 'center',
     maxWidth: contentWidth - 64,
   });
-
-  if (payload.receiverRole) {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(11);
-    doc.setTextColor(71, 85, 105);
-    doc.text(payload.receiverRole, pageWidth / 2, 234, { align: 'center' });
-  }
 
   let y = 290;
 

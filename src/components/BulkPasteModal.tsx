@@ -43,7 +43,7 @@ export const BulkPasteModal: React.FC<BulkPasteModalProps> = ({
   onApply,
 }) => {
   const [text, setText] = useState(
-    'Saman Madhusanka — Lead Engineer\nAnuradha Sanka — Senior Engineer\nHarun Heshan — Software Engineer'
+    'Saman Madhusanka\nAnuradha Sanka\nHarun Heshan'
   );
   const [mode, setMode] = useState<'append' | 'replace'>('append');
 
@@ -104,15 +104,14 @@ export const BulkPasteModal: React.FC<BulkPasteModalProps> = ({
               Paste one person per line
             </label>
             <p className="text-xs text-[#546E85] mb-2.5">
-              Supports <code className="font-mono-tabular text-[#0F2438]">Name — Role</code>,{' '}
-              <code className="font-mono-tabular text-[#0F2438]">Name, Role</code>, or plain names.
+              Enter plain names or a numbered list (one name per line).
             </p>
             <textarea
               id="bulk-paste-textarea"
               rows={6}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Saman Madhusanka — Lead Engineer&#10;Anuradha Sanka — Senior Engineer"
+              placeholder="Saman Madhusanka&#10;Anuradha Sanka&#10;Harun Heshan"
               className="w-full rounded-xl border border-[#CDE3F5] bg-[#F8FBFF] px-3.5 py-2.5 text-sm text-[#0F2438] placeholder:text-[#94A3B8] focus:border-[#2D8FD5] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2D8FD5]/20"
             />
           </div>
