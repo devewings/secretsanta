@@ -1,4 +1,3 @@
-import { jsPDF } from 'jspdf';
 import type { DrawState, ExchangeDetails, Participant, RevealPayload } from '../types/secretSanta';
 import { buildRevealUrl } from './secretSantaCrypto';
 
@@ -52,12 +51,13 @@ export function downloadOrganizerCsv(
   URL.revokeObjectURL(link.href);
 }
 
-export function downloadOrganizerPdf(
+export async function downloadOrganizerPdf(
   participants: Participant[],
   draw: DrawState,
   exchange: ExchangeDetails,
   includeSpoilers: boolean
-): void {
+): Promise<void> {
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -152,7 +152,8 @@ export function downloadOrganizerPdf(
   doc.save(`${slug}-organizer-packet.pdf`);
 }
 
-export function downloadKeepsakePdf(payload: RevealPayload): void {
+export async function downloadKeepsakePdf(payload: RevealPayload): Promise<void> {
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'a5' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
