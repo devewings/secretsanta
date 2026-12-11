@@ -1,4 +1,4 @@
-# WinterGift · Secret Santa Studio
+# Ewings Secret Santa
 
 A static Secret Santa organizer and 3D animated envelope reveal app built with React, Vite, and Tailwind CSS.
 

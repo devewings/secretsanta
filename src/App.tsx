@@ -19,17 +19,93 @@ interface PersistedStudioState {
   needsRedraw: boolean;
 }
 
+// Refresh tokens cleanly without changing existing pairings when metadata updates or legacy wg1_ tokens are migrated
+function refreshTokensForExistingDraw(
+  nextParticipants: Participant[],
+  nextExchange: ExchangeDetails,
+  currentDraw: DrawState | null
+): { draw: DrawState | null; needsRedraw: boolean } {
+  if (!currentDraw) {
+    return { draw: null, needsRedraw: false };
+  }
+
+  const byId = new Map(nextParticipants.map((p) => [p.id, p]));
+  const assignmentByGiver = new Map(currentDraw.assignments.map((a) => [a.giverId, a]));
+
+  const sameCount = currentDraw.assignments.length === nextParticipants.length;
+  const allPresent = nextParticipants.every((p) => assignmentByGiver.has(p.id));
+  if (!sameCount || !allPresent) {
+    return { draw: currentDraw, needsRedraw: true };
+  }
+
+  let exclusionViolated = false;
+  const updatedAssignments = currentDraw.assignments.map((assignment) => {
+    const giver = byId.get(assignment.giverId);
+    const receiver = byId.get(assignment.receiverId);
+    if (!giver || !receiver) {
+      exclusionViolated = true;
+      return assignment;
+    }
+    if (giver.excludedIds.includes(receiver.id) || giver.id === receiver.id) {
+      exclusionViolated = true;
+    }
+
+    const freshToken = encodeRevealToken({
+      giverName: giver.name.trim(),
+      giverRole: giver.role.trim(),
+      giverAvatar: giver.avatar,
+      receiverName: receiver.name.trim(),
+      receiverRole: receiver.role.trim(),
+      receiverAvatar: receiver.avatar,
+      receiverWishlist: receiver.wishlist.trim(),
+      exchange: nextExchange,
+      drawId: currentDraw.drawId,
+    });
+
+    return { ...assignment, token: freshToken };
+  });
+
+  return {
+    draw: { ...currentDraw, assignments: updatedAssignments },
+    needsRedraw: exclusionViolated,
+  };
+}
+
 function loadInitialState(): PersistedStudioState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedStudioState>;
       if (Array.isArray(parsed.participants) && parsed.participants.length >= 2) {
+        const exchange = parsed.exchange ?? DEFAULT_EXCHANGE_DETAILS;
+        const migratedExchange: ExchangeDetails = {
+          ...exchange,
+          companyName:
+            exchange.companyName === 'Engineering & QA Team'
+              ? DEFAULT_EXCHANGE_DETAILS.companyName
+              : exchange.companyName,
+          eventTitle:
+            exchange.eventTitle === 'Winter Secret Santa 2026'
+              ? DEFAULT_EXCHANGE_DETAILS.eventTitle
+              : exchange.eventTitle,
+        };
+        const exchangeChanged =
+          migratedExchange.companyName !== exchange.companyName ||
+          migratedExchange.eventTitle !== exchange.eventTitle;
+        const storedDraw = parsed.draw ?? null;
+        const hasLegacyTokens = Boolean(
+          storedDraw?.assignments.some((a) => a.token.startsWith('wg1_'))
+        );
+        const migrated =
+          storedDraw && (hasLegacyTokens || exchangeChanged)
+            ? refreshTokensForExistingDraw(parsed.participants, migratedExchange, storedDraw)
+            : { draw: storedDraw, needsRedraw: Boolean(parsed.needsRedraw) };
+
         return {
           participants: parsed.participants,
-          exchange: parsed.exchange ?? DEFAULT_EXCHANGE_DETAILS,
-          draw: parsed.draw ?? null,
-          needsRedraw: Boolean(parsed.needsRedraw),
+          exchange: migratedExchange,
+          draw: migrated.draw,
+          needsRedraw: Boolean(parsed.needsRedraw) || migrated.needsRedraw,
         };
       }
     }
@@ -46,7 +122,7 @@ function loadInitialState(): PersistedStudioState {
 
 function getRevealParamFromUrl(): string | null {
   const params = new URLSearchParams(window.location.search);
-  return params.get('reveal');
+  return params.get('r') ?? params.get('reveal');
 }
 
 export default function App() {
@@ -77,58 +153,6 @@ export default function App() {
     [activeToken]
   );
 
-  // Refresh tokens cleanly without changing existing pairings when metadata (names/roles/wishlists/exchange details) updates
-  const refreshTokensForExistingDraw = (
-    nextParticipants: Participant[],
-    nextExchange: ExchangeDetails,
-    currentDraw: DrawState | null
-  ): { draw: DrawState | null; needsRedraw: boolean } => {
-    if (!currentDraw) {
-      return { draw: null, needsRedraw: false };
-    }
-
-    const byId = new Map(nextParticipants.map((p) => [p.id, p]));
-    const assignmentByGiver = new Map(currentDraw.assignments.map((a) => [a.giverId, a]));
-
-    // Check if roster membership or exclusion validity broke
-    const sameCount = currentDraw.assignments.length === nextParticipants.length;
-    const allPresent = nextParticipants.every((p) => assignmentByGiver.has(p.id));
-    if (!sameCount || !allPresent) {
-      return { draw: currentDraw, needsRedraw: true };
-    }
-
-    let exclusionViolated = false;
-    const updatedAssignments = currentDraw.assignments.map((assignment) => {
-      const giver = byId.get(assignment.giverId);
-      const receiver = byId.get(assignment.receiverId);
-      if (!giver || !receiver) {
-        exclusionViolated = true;
-        return assignment;
-      }
-      if (giver.excludedIds.includes(receiver.id) || giver.id === receiver.id) {
-        exclusionViolated = true;
-      }
-
-      const freshToken = encodeRevealToken({
-        giverName: giver.name.trim(),
-        giverRole: giver.role.trim(),
-        giverAvatar: giver.avatar,
-        receiverName: receiver.name.trim(),
-        receiverRole: receiver.role.trim(),
-        receiverAvatar: receiver.avatar,
-        receiverWishlist: receiver.wishlist.trim(),
-        exchange: nextExchange,
-        drawId: currentDraw.drawId,
-      });
-
-      return { ...assignment, token: freshToken };
-    });
-
-    return {
-      draw: { ...currentDraw, assignments: updatedAssignments },
-      needsRedraw: exclusionViolated,
-    };
-  };
 
   const handleUpdateParticipants = (nextParticipants: Participant[]) => {
     setDrawError(null);
@@ -226,6 +250,7 @@ export default function App() {
       return;
     }
     const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('r');
     cleanUrl.searchParams.delete('reveal');
     window.history.pushState({}, '', cleanUrl.toString());
     setUrlToken(null);
