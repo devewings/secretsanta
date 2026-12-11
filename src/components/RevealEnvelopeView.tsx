@@ -182,7 +182,7 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, transition: { duration: 0.15 } }}
-              className="w-full max-w-lg mx-auto bg-white border border-[#CDE3F5] rounded-3xl shadow-lg overflow-hidden"
+              className="w-full max-w-lg mx-auto bg-white border border-white/20 rounded-3xl shadow-2xl overflow-hidden"
             >
               <div className="h-2 bg-[#F0544F]" />
               <div className="p-6 sm:p-8 flex flex-col items-center text-center">
@@ -201,7 +201,7 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16, transition: { duration: 0.25 } }}
-              className="w-full max-w-lg mx-auto bg-white border border-[#CDE3F5] rounded-3xl shadow-lg"
+              className="w-full max-w-lg mx-auto bg-white border border-white/20 rounded-3xl shadow-2xl"
             >
               <div className="h-2 bg-[#F0544F] rounded-t-3xl" />
               <div className="p-6 sm:p-8 flex flex-col items-center">
@@ -307,17 +307,19 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
                         />
                       </svg>
 
-                      {/* Clickable Coral-Red Gift Seal */}
+                      {/* Clickable Shushing Santa Seal */}
                       <button
                         type="button"
                         onClick={handleOpenEnvelope}
-                        aria-label="Break gift seal and open envelope"
-                        className="absolute left-1/2 bottom-0 -translate-x-1/2 translate-y-1/4 w-16 h-16 rounded-full bg-[#F0544F] hover:bg-[#DC423D] active:scale-95 text-white shadow-md ring-4 ring-white flex flex-col items-center justify-center transition-all cursor-pointer focus:outline-none focus-visible:ring-[#2D8FD5]"
+                        aria-label="Open secret Santa envelope"
+                        className="absolute left-1/2 bottom-0 -translate-x-1/2 translate-y-[36%] w-[78px] h-[94px] flex items-center justify-center transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2D8FD5] rounded-2xl"
                       >
-                        <Gift className="w-6 h-6" />
-                        <span className="text-[9px] font-bold tracking-wider uppercase mt-0.5">
-                          Open
-                        </span>
+                        <img
+                          src={`${import.meta.env.BASE_URL}santa-seal.png`}
+                          alt="Secret Santa seal"
+                          draggable={false}
+                          className="w-full h-full object-contain drop-shadow-[0_4px_8px_rgba(15,36,56,0.22)] select-none pointer-events-none"
+                        />
                       </button>
                     </div>
 
@@ -365,7 +367,7 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
               initial={{ opacity: 0, y: 20, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full max-w-lg mx-auto bg-white border border-[#CDE3F5] rounded-3xl shadow-lg overflow-hidden"
+              className="w-full max-w-lg mx-auto bg-white border border-white/20 rounded-3xl shadow-2xl overflow-hidden"
             >
               {/* Coral Top Ribbon */}
               <div className="h-2 bg-[#F0544F]" />
@@ -489,12 +491,12 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
             <button
               type="button"
               onClick={onExitToStudio}
-              className="text-xs font-medium text-[#546E85] hover:text-[#0F2438] underline underline-offset-4 cursor-pointer"
+              className="text-xs font-medium text-[var(--sky-ink-muted)] hover:text-[var(--sky-ink)] underline underline-offset-4 cursor-pointer transition-colors"
             >
               Return to Organizer Studio
             </button>
           ) : (
-            <p className="text-xs text-[#546E85]">
+            <p className="text-xs text-[var(--sky-ink-muted)]">
               Keep your match secret until the exchange!
             </p>
           )}

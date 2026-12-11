@@ -233,13 +233,13 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
   return (
     <div ref={studioRef} className="relative z-10 min-h-screen flex flex-col">
       {/* Top Bar Contract: 3 zones separated by gap-8 */}
-      <header className="sticky top-0 z-30 bg-[#F4FAFF]/90 backdrop-blur-md border-b border-[#CDE3F5]">
+      <header className="sticky top-0 z-30 bg-[var(--sky-header-bg)] backdrop-blur-md border-b border-[var(--sky-header-border)] transition-colors">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single text element wordmark */}
           <button
             type="button"
             onClick={() => setActiveTab('participants')}
-            className="font-display text-xl font-bold tracking-tight text-[#0F2438] whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-display text-xl font-bold tracking-tight text-[var(--sky-ink)] whitespace-nowrap shrink-0 cursor-pointer"
           >
             Ewings Secret Santa
           </button>
@@ -264,8 +264,8 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                   onClick={() => setActiveTab(tab.id)}
                   className={`relative py-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     isActive
-                      ? 'text-[#0F2438] font-semibold'
-                      : 'text-[#546E85] hover:text-[#0F2438]'
+                      ? 'text-[var(--sky-ink)] font-semibold'
+                      : 'text-[var(--sky-ink-muted)] hover:text-[var(--sky-ink)]'
                   }`}
                 >
                   {tab.label}
@@ -292,7 +292,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
         </div>
 
         {/* Mobile secondary tab row */}
-        <div className="md:hidden border-t border-[#DCEEFB] px-4 flex items-center gap-5 overflow-x-auto">
+        <div className="md:hidden border-t border-[var(--sky-header-border)] px-4 flex items-center gap-5 overflow-x-auto">
           {(
             [
               { id: 'participants', label: 'Participants' },
@@ -308,8 +308,8 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative py-2.5 text-sm whitespace-nowrap shrink-0 cursor-pointer ${
                   isActive
-                    ? 'text-[#0F2438] font-semibold'
-                    : 'text-[#546E85]'
+                    ? 'text-[var(--sky-ink)] font-semibold'
+                    : 'text-[var(--sky-ink-muted)]'
                 }`}
               >
                 {tab.label}
@@ -398,10 +398,10 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
           <section aria-label="Participants">
             <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
               <div>
-                <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#0F2438] text-balance">
+                <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--sky-ink)] text-balance">
                   Team &amp; Pairing Rules
                 </h1>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[#546E85] tabular-nums">
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[var(--sky-ink-muted)] tabular-nums">
                   <span>{participants.length} participants</span>
                   <span aria-hidden="true">·</span>
                   <span>
@@ -633,10 +633,10 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
               <>
                 <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
                   <div>
-                    <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#0F2438] text-balance">
+                    <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--sky-ink)] text-balance">
                       Personalized Reveal Links
                     </h1>
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[#546E85] tabular-nums">
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[var(--sky-ink-muted)] tabular-nums">
                       <span>{draw.assignments.length} envelopes sealed</span>
                       <span aria-hidden="true">·</span>
                       <span>
@@ -859,10 +859,10 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
         {activeTab === 'details' && (
           <section aria-label="Exchange Details">
             <div className="mb-6">
-              <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#0F2438] text-balance">
+              <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--sky-ink)] text-balance">
                 Exchange Details
               </h1>
-              <p className="text-sm text-[#546E85] mt-1.5">
+              <p className="text-sm text-[var(--sky-ink-muted)] mt-1.5">
                 These details are embedded into every personalized reveal envelope and PDF keepsake.
               </p>
             </div>
@@ -1073,12 +1073,12 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
         )}
       </main>
 
-      <footer className="max-w-6xl w-full mx-auto px-4 sm:px-6 pb-8 pt-2 flex items-center justify-between text-xs text-[#546E85]">
+      <footer className="max-w-6xl w-full mx-auto px-4 sm:px-6 pb-8 pt-2 flex items-center justify-between text-xs text-[var(--sky-ink-subtle)]">
         <span>Ewings Secret Santa</span>
         <button
           type="button"
           onClick={onLockStudio}
-          className="inline-flex items-center gap-1.5 text-[#546E85] hover:text-[#0F2438] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-[var(--sky-ink-subtle)] hover:text-[var(--sky-ink)] transition-colors cursor-pointer"
         >
           <Lock className="w-3.5 h-3.5" />
           <span>Lock Studio</span>

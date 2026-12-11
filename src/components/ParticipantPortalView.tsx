@@ -45,13 +45,13 @@ export const ParticipantPortalView: React.FC<ParticipantPortalViewProps> = ({
     <div className="relative z-10 min-h-screen flex flex-col">
       {/* Minimal Top Bar */}
       <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
-        <span className="font-display text-lg font-bold tracking-tight text-[#0F2438] whitespace-nowrap shrink-0">
+        <span className="font-display text-lg font-bold tracking-tight text-[var(--sky-ink)] whitespace-nowrap shrink-0 transition-colors">
           {exchange.eventTitle || 'Ewings Secret Santa'}
         </span>
         <button
           type="button"
           onClick={() => setShowOrganizerModal(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#546E85] hover:text-[#0F2438] hover:bg-white/80 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--sky-ink-muted)] hover:text-[var(--sky-ink)] hover:bg-[var(--sky-hover)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Lock className="w-3.5 h-3.5" />
           <span>Organizer Access</span>
@@ -60,7 +60,7 @@ export const ParticipantPortalView: React.FC<ParticipantPortalViewProps> = ({
 
       {/* Public Festive Event Content */}
       <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
-        <div className="w-full max-w-xl bg-white border border-[#CDE3F5] rounded-3xl shadow-lg overflow-hidden">
+        <div className="w-full max-w-xl bg-white border border-white/20 rounded-3xl shadow-2xl overflow-hidden">
           <div className="h-2 bg-[#F0544F]" />
 
           <div className="p-7 sm:p-10 text-center">

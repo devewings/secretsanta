@@ -56,7 +56,10 @@ export const SnowfallCanvas: React.FC = () => {
     const render = () => {
       tick += 0.015;
       ctx.clearRect(0, 0, width, height);
-      ctx.shadowColor = 'rgba(120, 172, 214, 0.5)';
+      const glow =
+        getComputedStyle(document.documentElement).getPropertyValue('--snow-glow').trim() ||
+        'rgba(219, 238, 255, 0.55)';
+      ctx.shadowColor = glow;
       ctx.shadowBlur = 4;
 
       for (const flake of flakes) {

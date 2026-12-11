@@ -11,6 +11,7 @@ import { OrganizerStudio } from './components/OrganizerStudio';
 import { RevealEnvelopeView } from './components/RevealEnvelopeView';
 import { ParticipantPortalView } from './components/ParticipantPortalView';
 import { FloatingBellsAudio } from './components/FloatingBellsAudio';
+import { applyTimeOfDaySkyTheme } from './utils/skyTheme';
 
 const STORAGE_KEY = 'wintergift_studio_state_v1';
 const SESSION_UNLOCK_KEY = 'ewings_organizer_unlocked';
@@ -160,6 +161,22 @@ export default function App() {
       return false;
     }
   });
+
+  useEffect(() => {
+    const syncSky = () => applyTimeOfDaySkyTheme(new Date());
+    syncSky();
+    const intervalId = window.setInterval(syncSky, 60_000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncSky();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
 
   useEffect(() => {
     const handlePopState = () => {
