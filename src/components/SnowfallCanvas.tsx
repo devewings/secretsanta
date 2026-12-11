@@ -41,14 +41,14 @@ export const SnowfallCanvas: React.FC = () => {
 
     updateSize();
 
-    const flakeCount = Math.min(72, Math.max(32, Math.floor(width / 24)));
+    const flakeCount = Math.min(92, Math.max(46, Math.floor(width / 17)));
     const flakes: Snowflake[] = Array.from({ length: flakeCount }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      radius: 1.5 + Math.random() * 3.2,
+      radius: 2 + Math.random() * 3.6,
       speedY: 0.45 + Math.random() * 1.15,
       speedX: (Math.random() - 0.5) * 0.4,
-      opacity: 0.45 + Math.random() * 0.45,
+      opacity: 0.68 + Math.random() * 0.32,
       swayOffset: Math.random() * Math.PI * 2,
     }));
 
@@ -56,6 +56,8 @@ export const SnowfallCanvas: React.FC = () => {
     const render = () => {
       tick += 0.015;
       ctx.clearRect(0, 0, width, height);
+      ctx.shadowColor = 'rgba(120, 172, 214, 0.5)';
+      ctx.shadowBlur = 4;
 
       for (const flake of flakes) {
         flake.y += flake.speedY;

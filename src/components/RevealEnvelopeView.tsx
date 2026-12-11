@@ -151,20 +151,6 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
   const isFlapOpen = phase === 'opening' || phase === 'revealed';
   const giverFirstName = payload.giverName.trim().split(/\s+/)[0] || payload.giverName;
 
-  const subtleFooter = isPreviewMode ? (
-    <button
-      type="button"
-      onClick={onExitToStudio}
-      className="text-xs font-medium text-[#546E85] hover:text-[#0F2438] underline underline-offset-4 cursor-pointer"
-    >
-      Return to Organizer Studio
-    </button>
-  ) : (
-    <p className="text-xs text-[#546E85]">
-      Keep your match secret until the exchange!
-    </p>
-  );
-
   return (
     <div className="relative z-10 min-h-[100dvh] flex flex-col">
       {/* Preview Banner when opened from Organizer Studio */}
@@ -187,7 +173,7 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
         </div>
       )}
 
-      <main className="flex-1 flex flex-col items-stretch sm:items-center justify-start sm:justify-center p-0 sm:px-4 sm:py-10">
+      <main className="flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-12">
         {/* Interactive 3D Envelope or Revealed Match Card */}
         <AnimatePresence mode="wait">
           {checkingStatus ? (
@@ -196,14 +182,14 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, transition: { duration: 0.15 } }}
-              className="flex-1 sm:flex-initial w-full sm:max-w-lg sm:mx-auto bg-white border-0 sm:border sm:border-[#CDE3F5] rounded-none sm:rounded-3xl shadow-none sm:shadow-lg overflow-hidden flex flex-col"
+              className="w-full max-w-lg mx-auto bg-white border border-[#CDE3F5] rounded-3xl shadow-lg overflow-hidden"
             >
-              <div className="h-2 bg-[#F0544F] shrink-0" />
-              <div className="flex-1 p-6 pb-24 sm:p-8 flex flex-col items-center text-center">
+              <div className="h-2 bg-[#F0544F]" />
+              <div className="p-6 sm:p-8 flex flex-col items-center text-center">
                 <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F2438] text-balance">
                   {payload.exchange.eventTitle || 'Ewings Secret Santa'}
                 </h1>
-                <div className="flex-1 min-h-[260px] flex flex-col items-center justify-center gap-3 text-[#546E85]">
+                <div className="h-[260px] flex flex-col items-center justify-center gap-3 text-[#546E85]">
                   <Gift className="w-7 h-7 text-[#F0544F] animate-pulse" />
                   <p className="text-sm font-medium">Loading your envelope...</p>
                 </div>
@@ -215,14 +201,13 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16, transition: { duration: 0.25 } }}
-              className="flex-1 sm:flex-initial w-full sm:max-w-lg sm:mx-auto bg-white border-0 sm:border sm:border-[#CDE3F5] rounded-none sm:rounded-3xl shadow-none sm:shadow-lg flex flex-col"
+              className="w-full max-w-lg mx-auto bg-white border border-[#CDE3F5] rounded-3xl shadow-lg"
             >
-              <div className="h-2 bg-[#F0544F] rounded-none sm:rounded-t-3xl shrink-0" />
-              <div className="flex-1 p-6 pb-24 sm:p-8 flex flex-col items-center justify-between sm:justify-start">
+              <div className="h-2 bg-[#F0544F] rounded-t-3xl" />
+              <div className="p-6 sm:p-8 flex flex-col items-center">
                 <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F2438] text-center text-balance mb-4">
                   {payload.exchange.eventTitle || 'Ewings Secret Santa'}
                 </h1>
-                <div className="w-full my-auto sm:my-0 flex flex-col items-center">
               {/* 3D Envelope Container */}
               <div className="envelope-scene w-full pt-8 pb-6">
                 <div className="relative mx-auto w-full h-[270px] sm:h-[290px] preserve-3d">
@@ -369,12 +354,9 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
                 <span>{phase === 'opening' ? 'Opening Envelope...' : 'Find Out Who You Got'}</span>
               </button>
 
-                  <p className="text-xs text-[#546E85] mt-3 text-center">
-                    Click the gift seal or button above to reveal your match.
-                  </p>
-                </div>
-
-                <div className="sm:hidden mt-6 text-center">{subtleFooter}</div>
+                <p className="text-xs text-[#546E85] mt-3 text-center">
+                  Click the gift seal or button above to reveal your match.
+                </p>
               </div>
             </motion.div>
           ) : (
@@ -383,25 +365,24 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
               initial={{ opacity: 0, y: 20, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="flex-1 sm:flex-initial w-full sm:max-w-lg sm:mx-auto bg-white border-0 sm:border sm:border-[#CDE3F5] rounded-none sm:rounded-3xl shadow-none sm:shadow-lg overflow-hidden flex flex-col"
+              className="w-full max-w-lg mx-auto bg-white border border-[#CDE3F5] rounded-3xl shadow-lg overflow-hidden"
             >
               {/* Coral Top Ribbon */}
-              <div className="h-2 bg-[#F0544F] shrink-0" />
+              <div className="h-2 bg-[#F0544F]" />
 
-              <div className="flex-1 flex flex-col justify-between p-6 pb-24 sm:p-8 sm:pb-8">
-                <div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F2438] text-center text-balance pb-5 mb-6 border-b border-[#E6F1FA]">
-                    {payload.exchange.eventTitle || 'Ewings Secret Santa'}
-                  </h1>
+              <div className="p-6 sm:p-8">
+                <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F2438] text-center text-balance pb-5 mb-6 border-b border-[#E6F1FA]">
+                  {payload.exchange.eventTitle || 'Ewings Secret Santa'}
+                </h1>
 
-                  {/* Match Highlight */}
-                  <div className="flex flex-col items-center text-center pb-6 border-b border-[#E6F1FA]">
-                    <div
-                      ref={avatarWrapRef}
-                      className="ring-4 ring-[#EAF5FD] rounded-full p-1 bg-white"
-                    >
-                      <WinterAvatar avatar={payload.receiverAvatar} size={88} />
-                    </div>
+                {/* Match Highlight */}
+                <div className="flex flex-col items-center text-center pb-6 border-b border-[#E6F1FA]">
+                  <div
+                    ref={avatarWrapRef}
+                    className="ring-4 ring-[#EAF5FD] rounded-full p-1 bg-white"
+                  >
+                    <WinterAvatar avatar={payload.receiverAvatar} size={88} />
+                  </div>
                   <p className="mt-4 text-sm font-semibold text-[#2D8FD5]">
                     {giverFirstName}, you are buying a gift for
                   </p>
@@ -467,49 +448,57 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
                   )}
                 </div>
 
-                </div>
-
                 {/* Action Buttons: Copy Private Reminder & Download PDF Keepsake */}
-                <div className="pt-2">
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={handleCopyReminder}
-                      className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-[#F0F7FD] hover:bg-[#E1F0FB] text-[#0F2438] transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      {copiedReminder ? (
-                        <>
-                          <Check className="w-4 h-4 text-[#16A34A]" />
-                          <span>Copied Reminder</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-4 h-4 text-[#2D8FD5]" />
-                          <span>Copy Private Reminder</span>
-                        </>
-                      )}
-                    </button>
+                <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={handleCopyReminder}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-[#F0F7FD] hover:bg-[#E1F0FB] text-[#0F2438] transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    {copiedReminder ? (
+                      <>
+                        <Check className="w-4 h-4 text-[#16A34A]" />
+                        <span>Copied Reminder</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4 text-[#2D8FD5]" />
+                        <span>Copy Private Reminder</span>
+                      </>
+                    )}
+                  </button>
 
-                    <button
-                      type="button"
-                      onClick={handleDownloadPdf}
-                      disabled={isDownloadingPdf}
-                      className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#F0544F] hover:bg-[#DC423D] disabled:opacity-70 transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      <FileDown className="w-4 h-4" />
-                      <span>{isDownloadingPdf ? 'Saving PDF...' : 'Download PDF'}</span>
-                    </button>
-                  </div>
-
-                  <div className="sm:hidden mt-6 text-center">{subtleFooter}</div>
+                  <button
+                    type="button"
+                    onClick={handleDownloadPdf}
+                    disabled={isDownloadingPdf}
+                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#F0544F] hover:bg-[#DC423D] disabled:opacity-70 transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <FileDown className="w-4 h-4" />
+                    <span>{isDownloadingPdf ? 'Saving PDF...' : 'Download PDF'}</span>
+                  </button>
                 </div>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Subtle Desktop Footer */}
-        <div className="hidden sm:block mt-8 text-center">{subtleFooter}</div>
+        {/* Subtle Footer */}
+        <div className="mt-8 pb-10 sm:pb-0 text-center">
+          {isPreviewMode ? (
+            <button
+              type="button"
+              onClick={onExitToStudio}
+              className="text-xs font-medium text-[#546E85] hover:text-[#0F2438] underline underline-offset-4 cursor-pointer"
+            >
+              Return to Organizer Studio
+            </button>
+          ) : (
+            <p className="text-xs text-[#546E85]">
+              Keep your match secret until the exchange!
+            </p>
+          )}
+        </div>
       </main>
     </div>
   );
