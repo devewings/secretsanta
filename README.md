@@ -16,7 +16,7 @@ Choose **GitHub Actions** (not Jekyll) so GitHub compiles the TypeScript/React s
 ### Manual Static Build
 
 ```bash
-npm install
+npm install --legacy-peer-deps
 npm run build
 ```
 
