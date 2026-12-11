@@ -1,0 +1,261 @@
+import { useEffect, useMemo, useState } from 'react';
+import { DEFAULT_EXCHANGE_DETAILS, DEFAULT_PARTICIPANTS } from './data/defaultTeam';
+import type { DrawState, ExchangeDetails, Participant } from './types/secretSanta';
+import {
+  decodeRevealToken,
+  encodeRevealToken,
+  generateSecretSantaDraw,
+} from './utils/secretSantaCrypto';
+import { SnowfallCanvas } from './components/SnowfallCanvas';
+import { OrganizerStudio } from './components/OrganizerStudio';
+import { RevealEnvelopeView } from './components/RevealEnvelopeView';
+
+const STORAGE_KEY = 'wintergift_studio_state_v1';
+
+interface PersistedStudioState {
+  participants: Participant[];
+  exchange: ExchangeDetails;
+  draw: DrawState | null;
+  needsRedraw: boolean;
+}
+
+function loadInitialState(): PersistedStudioState {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PersistedStudioState>;
+      if (Array.isArray(parsed.participants) && parsed.participants.length >= 2) {
+        return {
+          participants: parsed.participants,
+          exchange: parsed.exchange ?? DEFAULT_EXCHANGE_DETAILS,
+          draw: parsed.draw ?? null,
+          needsRedraw: Boolean(parsed.needsRedraw),
+        };
+      }
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return {
+    participants: DEFAULT_PARTICIPANTS,
+    exchange: DEFAULT_EXCHANGE_DETAILS,
+    draw: null,
+    needsRedraw: false,
+  };
+}
+
+function getRevealParamFromUrl(): string | null {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('reveal');
+}
+
+export default function App() {
+  const [urlToken, setUrlToken] = useState<string | null>(() => getRevealParamFromUrl());
+  const [previewToken, setPreviewToken] = useState<string | null>(null);
+  const [studioState, setStudioState] = useState<PersistedStudioState>(() => loadInitialState());
+  const [drawError, setDrawError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setUrlToken(getRevealParamFromUrl());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(studioState));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [studioState]);
+
+  const activeToken = previewToken ?? urlToken;
+  const decodedPayload = useMemo(
+    () => (activeToken ? decodeRevealToken(activeToken) : null),
+    [activeToken]
+  );
+
+  // Refresh tokens cleanly without changing existing pairings when metadata (names/roles/wishlists/exchange details) updates
+  const refreshTokensForExistingDraw = (
+    nextParticipants: Participant[],
+    nextExchange: ExchangeDetails,
+    currentDraw: DrawState | null
+  ): { draw: DrawState | null; needsRedraw: boolean } => {
+    if (!currentDraw) {
+      return { draw: null, needsRedraw: false };
+    }
+
+    const byId = new Map(nextParticipants.map((p) => [p.id, p]));
+    const assignmentByGiver = new Map(currentDraw.assignments.map((a) => [a.giverId, a]));
+
+    // Check if roster membership or exclusion validity broke
+    const sameCount = currentDraw.assignments.length === nextParticipants.length;
+    const allPresent = nextParticipants.every((p) => assignmentByGiver.has(p.id));
+    if (!sameCount || !allPresent) {
+      return { draw: currentDraw, needsRedraw: true };
+    }
+
+    let exclusionViolated = false;
+    const updatedAssignments = currentDraw.assignments.map((assignment) => {
+      const giver = byId.get(assignment.giverId);
+      const receiver = byId.get(assignment.receiverId);
+      if (!giver || !receiver) {
+        exclusionViolated = true;
+        return assignment;
+      }
+      if (giver.excludedIds.includes(receiver.id) || giver.id === receiver.id) {
+        exclusionViolated = true;
+      }
+
+      const freshToken = encodeRevealToken({
+        giverName: giver.name.trim(),
+        giverRole: giver.role.trim(),
+        giverAvatar: giver.avatar,
+        receiverName: receiver.name.trim(),
+        receiverRole: receiver.role.trim(),
+        receiverAvatar: receiver.avatar,
+        receiverWishlist: receiver.wishlist.trim(),
+        exchange: nextExchange,
+        drawId: currentDraw.drawId,
+      });
+
+      return { ...assignment, token: freshToken };
+    });
+
+    return {
+      draw: { ...currentDraw, assignments: updatedAssignments },
+      needsRedraw: exclusionViolated,
+    };
+  };
+
+  const handleUpdateParticipants = (nextParticipants: Participant[]) => {
+    setDrawError(null);
+    setStudioState((prev) => {
+      const refreshed = refreshTokensForExistingDraw(
+        nextParticipants,
+        prev.exchange,
+        prev.draw
+      );
+      return {
+        ...prev,
+        participants: nextParticipants,
+        draw: refreshed.draw,
+        needsRedraw: refreshed.needsRedraw,
+      };
+    });
+  };
+
+  const handleUpdateExchange = (nextExchange: ExchangeDetails) => {
+    setStudioState((prev) => {
+      const refreshed = refreshTokensForExistingDraw(
+        prev.participants,
+        nextExchange,
+        prev.draw
+      );
+      return {
+        ...prev,
+        exchange: nextExchange,
+        draw: refreshed.draw,
+        needsRedraw: refreshed.needsRedraw,
+      };
+    });
+  };
+
+  const handleResetTeam = () => {
+    setDrawError(null);
+    setStudioState((prev) => ({
+      ...prev,
+      participants: DEFAULT_PARTICIPANTS,
+      draw: null,
+      needsRedraw: false,
+    }));
+  };
+
+  const handleRunDraw = (): boolean => {
+    const emptyName = studioState.participants.some((p) => p.name.trim().length === 0);
+    if (emptyName) {
+      setDrawError('Please fill in a name for every participant before running the draw.');
+      return false;
+    }
+
+    const existingSentMap: Record<string, boolean> = {};
+    studioState.draw?.assignments.forEach((a) => {
+      existingSentMap[a.giverId] = a.sent;
+    });
+
+    const result = generateSecretSantaDraw(
+      studioState.participants,
+      studioState.exchange,
+      existingSentMap
+    );
+
+    if (!result.ok) {
+      setDrawError(result.reason);
+      return false;
+    }
+
+    setDrawError(null);
+    setStudioState((prev) => ({
+      ...prev,
+      draw: result.draw,
+      needsRedraw: false,
+    }));
+    return true;
+  };
+
+  const handleToggleSent = (giverId: string) => {
+    setStudioState((prev) => {
+      if (!prev.draw) return prev;
+      return {
+        ...prev,
+        draw: {
+          ...prev.draw,
+          assignments: prev.draw.assignments.map((a) =>
+            a.giverId === giverId ? { ...a, sent: !a.sent } : a
+          ),
+        },
+      };
+    });
+  };
+
+  const handleExitReveal = () => {
+    if (previewToken) {
+      setPreviewToken(null);
+      return;
+    }
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('reveal');
+    window.history.pushState({}, '', cleanUrl.toString());
+    setUrlToken(null);
+  };
+
+  return (
+    <div className="relative min-h-screen overflow-x-hidden">
+      <SnowfallCanvas />
+      {activeToken !== null ? (
+        <RevealEnvelopeView
+          key={activeToken}
+          payload={decodedPayload}
+          isPreviewMode={previewToken !== null}
+          onExitToStudio={handleExitReveal}
+        />
+      ) : (
+        <OrganizerStudio
+          participants={studioState.participants}
+          exchange={studioState.exchange}
+          draw={studioState.draw}
+          drawError={drawError}
+          needsRedraw={studioState.needsRedraw}
+          onUpdateParticipants={handleUpdateParticipants}
+          onResetTeam={handleResetTeam}
+          onUpdateExchange={handleUpdateExchange}
+          onRunDraw={handleRunDraw}
+          onToggleSent={handleToggleSent}
+          onPreviewToken={(token) => setPreviewToken(token)}
+        />
+      )}
+    </div>
+  );
+}
