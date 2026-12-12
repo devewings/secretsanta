@@ -362,7 +362,10 @@ export async function downloadKeepsakePdf(
   const contentWidth = cardWidth - cardPadX * 2;
   const scale = 3;
 
-  const eventTitle = payload.exchange.eventTitle || 'Ewings Secret Santa';
+  const eventTitle =
+    !payload.exchange.eventTitle || payload.exchange.eventTitle === 'Ewings Secret Santa'
+      ? 'Ewings Secret Santa is Here!'
+      : payload.exchange.eventTitle;
   const giverFirstName = payload.giverName.trim().split(/\s+/)[0] || payload.giverName;
   const promptText = `${giverFirstName}, you are buying a gift for`;
   const wishlistText = payload.receiverWishlist

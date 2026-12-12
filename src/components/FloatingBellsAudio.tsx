@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 
-const BELLS_AUDIO_SRC = `${import.meta.env.BASE_URL}assets/aistudio/dragon-studio-bells-jingling-2-372467_aabf2d8e.mp3`;
+const BELLS_AUDIO_SRC = `${import.meta.env.BASE_URL}assets/aistudio/whatsapp-audio-2026-12-12-at-94401-am_3JRILOjc_09251053.mp3`;
 
 const UNLOCK_EVENTS: Array<keyof WindowEventMap> = [
   'click',

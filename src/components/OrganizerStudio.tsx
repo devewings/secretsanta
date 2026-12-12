@@ -241,7 +241,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
             onClick={() => setActiveTab('participants')}
             className="font-display text-xl font-bold tracking-tight text-[var(--sky-ink)] whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Ewings Secret Santa
+            Ewings Secret Santa is Here!
           </button>
 
           {/* Zone 2: Clean single-line text nav links */}
@@ -903,7 +903,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
                       onChange={(e) =>
                         onUpdateExchange({ ...exchange, eventTitle: e.target.value })
                       }
-                      placeholder="Ewings Secret Santa"
+                      placeholder="Ewings Secret Santa is Here!"
                       className="w-full rounded-xl border border-[#CDE3F5] bg-[#F8FBFF] px-3.5 py-2.5 text-sm text-[#0F2438] focus:border-[#2D8FD5] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2D8FD5]/15"
                     />
                   </div>
@@ -1074,7 +1074,7 @@ export const OrganizerStudio: React.FC<OrganizerStudioProps> = ({
       </main>
 
       <footer className="max-w-6xl w-full mx-auto px-4 sm:px-6 pb-8 pt-2 flex items-center justify-between text-xs text-[var(--sky-ink-subtle)]">
-        <span>Ewings Secret Santa</span>
+        <span>Ewings Secret Santa is Here!</span>
         <button
           type="button"
           onClick={onLockStudio}

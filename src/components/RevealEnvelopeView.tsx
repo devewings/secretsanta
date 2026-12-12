@@ -187,7 +187,9 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
               <div className="h-2 bg-[#F0544F]" />
               <div className="p-6 sm:p-8 flex flex-col items-center text-center">
                 <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F2438] text-balance">
-                  {payload.exchange.eventTitle || 'Ewings Secret Santa'}
+                  {!payload.exchange.eventTitle || payload.exchange.eventTitle === 'Ewings Secret Santa'
+                    ? 'Ewings Secret Santa is Here!'
+                    : payload.exchange.eventTitle}
                 </h1>
                 <div className="h-[260px] flex flex-col items-center justify-center gap-3 text-[#546E85]">
                   <Gift className="w-7 h-7 text-[#F0544F] animate-pulse" />
@@ -206,7 +208,9 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
               <div className="h-2 bg-[#F0544F] rounded-t-3xl" />
               <div className="p-6 sm:p-8 flex flex-col items-center">
                 <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F2438] text-center text-balance mb-4">
-                  {payload.exchange.eventTitle || 'Ewings Secret Santa'}
+                  {!payload.exchange.eventTitle || payload.exchange.eventTitle === 'Ewings Secret Santa'
+                    ? 'Ewings Secret Santa is Here!'
+                    : payload.exchange.eventTitle}
                 </h1>
               {/* 3D Envelope Container */}
               <div className="envelope-scene w-full pt-8 pb-6">
@@ -374,7 +378,9 @@ export const RevealEnvelopeView: React.FC<RevealEnvelopeViewProps> = ({
 
               <div className="p-6 sm:p-8">
                 <h1 className="font-display text-2xl sm:text-3xl font-semibold text-[#0F2438] text-center text-balance pb-5 mb-6 border-b border-[#E6F1FA]">
-                  {payload.exchange.eventTitle || 'Ewings Secret Santa'}
+                  {!payload.exchange.eventTitle || payload.exchange.eventTitle === 'Ewings Secret Santa'
+                    ? 'Ewings Secret Santa is Here!'
+                    : payload.exchange.eventTitle}
                 </h1>
 
                 {/* Match Highlight */}

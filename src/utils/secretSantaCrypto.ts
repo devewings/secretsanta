@@ -426,7 +426,10 @@ function decodeV1Token(trimmed: string): RevealPayload | null {
       receiverWishlist: parsed.rw ?? '',
       exchange: {
         companyName: parsed.ec ?? '',
-        eventTitle: parsed.et ?? 'Ewings Secret Santa',
+        eventTitle:
+          !parsed.et || parsed.et === 'Ewings Secret Santa'
+            ? 'Ewings Secret Santa is Here!'
+            : parsed.et,
         budget: parsed.eb ?? '',
         date: parsed.ed ?? '',
         location: parsed.el ?? '',

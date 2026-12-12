@@ -46,7 +46,7 @@ export const ParticipantPortalView: React.FC<ParticipantPortalViewProps> = ({
       {/* Minimal Top Bar */}
       <header className="w-full max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
         <span className="font-display text-lg font-bold tracking-tight text-[var(--sky-ink)] whitespace-nowrap shrink-0 transition-colors">
-          {exchange.eventTitle || 'Ewings Secret Santa'}
+          {exchange.eventTitle || 'Ewings Secret Santa is Here!'}
         </span>
         <button
           type="button"
@@ -77,7 +77,7 @@ export const ParticipantPortalView: React.FC<ParticipantPortalViewProps> = ({
             </div>
 
             <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#0F2438] text-balance">
-              {exchange.eventTitle || 'Ewings Secret Santa'}
+              {exchange.eventTitle || 'Ewings Secret Santa is Here!'}
             </h1>
             <p className="text-sm sm:text-[15px] text-[#546E85] mt-3 leading-relaxed max-w-md mx-auto">
               Open the personal link sent to you by the organizer to unwrap your winter envelope and see who you are gifting this year.

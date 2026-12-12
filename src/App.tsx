@@ -107,7 +107,8 @@ function loadInitialState(): PersistedStudioState {
               ? DEFAULT_EXCHANGE_DETAILS.companyName
               : exchange.companyName,
           eventTitle:
-            exchange.eventTitle === 'Winter Secret Santa 2026'
+            exchange.eventTitle === 'Winter Secret Santa 2026' ||
+            exchange.eventTitle === 'Ewings Secret Santa'
               ? DEFAULT_EXCHANGE_DETAILS.eventTitle
               : exchange.eventTitle,
         };

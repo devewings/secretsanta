@@ -71,7 +71,7 @@ export const DEFAULT_PARTICIPANTS: Participant[] = [
 
 export const DEFAULT_EXCHANGE_DETAILS: ExchangeDetails = {
   companyName: 'Ewings',
-  eventTitle: 'Ewings Secret Santa',
+  eventTitle: 'Ewings Secret Santa is Here!',
   budget: '$25 · LKR 7,500',
   date: 'December 23, 2026',
   location: 'Main Lounge · 4:00 PM',
